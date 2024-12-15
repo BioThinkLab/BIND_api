@@ -2,5 +2,7 @@ from django.urls import path
 from BIND_api import views
 
 urlpatterns = [
-    path('commonOutputCSV', views.CommonOutputCSVFileView.as_view())
+    path('commonOutputCSV', views.CommonOutputCSVFileView.as_view()),
+    path('NAStatisticsTaskSubmission', views.NAStatisticsTaskSubmissionView.as_view()),
+    path('queryTask', views.QueryTaskView.as_view()),
 ]
