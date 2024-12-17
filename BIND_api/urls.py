@@ -4,5 +4,7 @@ from BIND_api import views
 urlpatterns = [
     path('commonOutputCSV', views.CommonOutputCSVFileView.as_view()),
     path('NAStatisticsTaskSubmission', views.NAStatisticsTaskSubmissionView.as_view()),
+    path('NAStatisticClassificationTaskSubmission', views.NAStatisticsClassificationTaskSubmissionView.as_view()),
+    path('NAPPITaskSubmission', views.NAPPITaskSubmissionView.as_view()),
     path('queryTask', views.QueryTaskView.as_view()),
 ]

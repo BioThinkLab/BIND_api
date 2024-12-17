@@ -14,9 +14,9 @@ from datetime import datetime
 import uuid
 
 from .constant import RESULT_HOME, RESULT_TYPE_ASSOCIATED_FILENAME, DATA_HOME
-from .serializers import NAStatisticsSerializer, TaskSerializer
+from .serializers import NAStatisticsSerializer, NAStatisticClassificationSerializer, NAPPISerializer, TaskSerializer
 from .models import Task
-from .slurm_sbatch import sbatch_NA_Statistic
+from .slurm_sbatch import sbatch_NA_Statistic, sbatch_NA_Statistic_Classification, sbatch_NA_PPI
 from .slurm_squeue import squeue_by_job_name
 
 separator = os.sep
@@ -136,9 +136,123 @@ class NAStatisticsTaskSubmissionView(APIView):
                 return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             if task.group_name:
-                sbatch_NA_Statistic(uuid=uuid, group_name=group_name)
+                sbatch_NA_Statistic(uuid=uuid, group_name=task.group_name)
             else:
                 sbatch_NA_Statistic(uuid)
+
+            return Response({'uuid': uuid}, status=status.HTTP_200_OK)
+
+        return Response('Illegal Submission!', status=status.HTTP_400_BAD_REQUEST)
+
+
+class NAStatisticsClassificationTaskSubmissionView(APIView):
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        serializer = NAStatisticClassificationSerializer(data=request.data)
+
+        if serializer.is_valid():
+            expression_matrix = request.FILES['expressionMatrixFile']
+            group_information = request.FILES['groupInformationFile']
+            task_name = request.data['taskName']
+            task_type = request.data['taskType']
+            group_name = request.data.get('groupName', None)
+            grp = request.data.get('group', None)
+            k = request.data['k']
+            th = request.data['threshold']
+
+            task = Task.objects.create(
+                name=task_name,
+                type=task_type,
+                create_time=timezone.make_aware(datetime.now().replace(microsecond=0)),
+                group_name=group_name,
+                grp=grp,
+                k=k,
+                th=th
+            )
+
+            uuid = str(task.uuid)
+
+            try:
+                os.mkdir(DATA_HOME + separator + uuid)
+                os.mkdir(RESULT_HOME + separator + uuid)
+            except Exception:
+                return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            try:
+                fs = FileSystemStorage(location=DATA_HOME + separator + uuid)
+                fs.save('data.csv', expression_matrix)
+                fs.save('group_info.csv', group_information)
+            except Exception:
+                return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            if task.group_name and task.grp:
+                sbatch_NA_Statistic_Classification(uuid=uuid, k=task.k, th=task.th, group_name=task.group_name,
+                                                   grp=task.grp)
+            elif not task.group_name and not task.grp:
+                sbatch_NA_Statistic_Classification(uuid=uuid, k=task.k, th=task.th)
+            else:
+                return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            return Response({'uuid': uuid}, status=status.HTTP_200_OK)
+
+        return Response('Illegal Submission!', status=status.HTTP_400_BAD_REQUEST)
+
+
+class NAPPITaskSubmissionView(APIView):
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        serializer = NAPPISerializer(data=request.data)
+
+        if serializer.is_valid():
+            expression_matrix = request.FILES['expressionMatrixFile']
+            group_information = request.FILES['groupInformationFile']
+            query_protein_list = request.FILES['queryProteinListFile']
+            task_name = request.data['taskName']
+            task_type = request.data['taskType']
+            group_name = request.data.get('groupName', None)
+            grp = request.data.get('group', None)
+            k = request.data['k']
+            th = request.data['threshold']
+            reward = request.data['reward']
+            penalty = request.data['penalty']
+
+            task = Task.objects.create(
+                name=task_name,
+                type=task_type,
+                create_time=timezone.make_aware(datetime.now().replace(microsecond=0)),
+                group_name=group_name,
+                grp=grp,
+                k=k,
+                th=th,
+                reward=reward,
+                penalty=penalty,
+            )
+
+            uuid = str(task.uuid)
+
+            try:
+                os.mkdir(DATA_HOME + separator + uuid)
+                os.mkdir(RESULT_HOME + separator + uuid)
+            except Exception:
+                return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            try:
+                fs = FileSystemStorage(location=DATA_HOME + separator + uuid)
+                fs.save('data.csv', expression_matrix)
+                fs.save('group_info.csv', group_information)
+                fs.save('query_protein_list.csv', query_protein_list)
+            except Exception:
+                return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            if task.group_name and task.grp:
+                sbatch_NA_PPI(uuid=uuid, k=task.k, th=task.th, reward=task.reward, penalty=task.penalty,
+                              group_name=task.group_name, grp=task.grp)
+            elif not task.group_name and not task.grp:
+                sbatch_NA_PPI(uuid=uuid, k=task.k, th=task.th, reward=task.reward, penalty=task.penalty)
+            else:
+                return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             return Response({'uuid': uuid}, status=status.HTTP_200_OK)
 

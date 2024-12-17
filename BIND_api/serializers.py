@@ -10,6 +10,32 @@ class NAStatisticsSerializer(serializers.Serializer):
     groupInformationFile = serializers.FileField()
 
 
+class NAStatisticClassificationSerializer(serializers.Serializer):
+    taskName = serializers.CharField(max_length=128)
+    taskType = serializers.ChoiceField(choices=Task.Type)
+    groupName = serializers.CharField(max_length=256, required=False)
+    group = serializers.CharField(max_length=256, required=False)
+    k = serializers.IntegerField()
+    threshold = serializers.IntegerField()
+    expressionMatrixFile = serializers.FileField()
+    groupInformationFile = serializers.FileField()
+
+
+class NAPPISerializer(serializers.Serializer):
+    taskName = serializers.CharField(max_length=128)
+    taskType = serializers.ChoiceField(choices=Task.Type)
+    groupName = serializers.CharField(max_length=256, required=False)
+    group = serializers.CharField(max_length=256, required=False)
+    k = serializers.IntegerField()
+    threshold = serializers.IntegerField()
+    reward = serializers.FloatField()
+    penalty = serializers.FloatField()
+    expressionMatrixFile = serializers.FileField()
+    groupInformationFile = serializers.FileField()
+    queryProteinListFile = serializers.FileField()
+
+
+
 class TaskSerializer(serializers.ModelSerializer):
     class Meta:
         model = Task
