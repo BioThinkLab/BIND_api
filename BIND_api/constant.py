@@ -1,6 +1,13 @@
 RESULT_HOME = '/home/paranoid/BIND/BIND_Data_Home/Result_Home'
 DATA_HOME = '/home/paranoid/BIND/BIND_Data_Home/Data_Home'
 BIND_SCRIPT_HOME = '/home/paranoid/BIND/BINDScript'
+DEMO_DATA_HOME = '/home/paranoid/BIND/BIND_Data_Home/Example_Data_Home'
+
+DEMO_DATA_FILE_TYPE_ASSOCIATED_FILENAME ={
+    'expressionMatrix': 'data.csv',
+    'groupInformation': 'group_info.csv',
+    'queryProteinList': 'query_protein_list.csv'
+}
 
 RESULT_TYPE_ASSOCIATED_FILENAME = {
     'BinaryMatrix': 'binary_mtx.csv',

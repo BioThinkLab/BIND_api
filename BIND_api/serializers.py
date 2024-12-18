@@ -35,6 +35,17 @@ class NAPPISerializer(serializers.Serializer):
     queryProteinListFile = serializers.FileField()
 
 
+class NADemoSerializer(serializers.Serializer):
+    demoType = serializers.CharField(max_length=128)
+    taskName = serializers.CharField(max_length=128)
+    taskType = serializers.ChoiceField(choices=Task.Type)
+    groupName = serializers.CharField(max_length=256, required=False)
+    group = serializers.CharField(max_length=256, required=False)
+    k = serializers.IntegerField()
+    threshold = serializers.IntegerField()
+    reward = serializers.FloatField()
+    penalty = serializers.FloatField()
+
 
 class TaskSerializer(serializers.ModelSerializer):
     class Meta:

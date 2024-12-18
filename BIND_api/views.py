@@ -1,5 +1,5 @@
 from django.shortcuts import get_object_or_404
-from django.http import HttpResponse
+from django.http import HttpResponse, FileResponse
 from django.utils import timezone
 from django.core.files.storage import FileSystemStorage
 
@@ -12,9 +12,12 @@ import csv
 import os
 from datetime import datetime
 import uuid
+import shutil
 
-from .constant import RESULT_HOME, RESULT_TYPE_ASSOCIATED_FILENAME, DATA_HOME
-from .serializers import NAStatisticsSerializer, NAStatisticClassificationSerializer, NAPPISerializer, TaskSerializer
+from .constant import RESULT_HOME, RESULT_TYPE_ASSOCIATED_FILENAME, DATA_HOME, DEMO_DATA_HOME, \
+    DEMO_DATA_FILE_TYPE_ASSOCIATED_FILENAME
+from .serializers import NAStatisticsSerializer, NAStatisticClassificationSerializer, NAPPISerializer, TaskSerializer, \
+    NADemoSerializer
 from .models import Task
 from .slurm_sbatch import sbatch_NA_Statistic, sbatch_NA_Statistic_Classification, sbatch_NA_PPI
 from .slurm_squeue import squeue_by_job_name
@@ -43,6 +46,43 @@ class CommonOutputCSVFileView(APIView):
                     writer.writerow(row)
         except FileNotFoundError:
             return Response('File not found!', status=status.HTTP_404_NOT_FOUND)
+
+        return response
+
+
+class DemoDataDownloadView(APIView):
+    def get(self, request):
+        demo_type = request.query_params.get('demoType', '')
+        file = request.query_params.get('file', '')
+
+        if demo_type not in ['CCLE', 'EV']:
+            return Response('Illegal Request!', status=status.HTTP_400_BAD_REQUEST)
+
+        file_path = DEMO_DATA_HOME + separator + demo_type + separator + DEMO_DATA_FILE_TYPE_ASSOCIATED_FILENAME[file]
+
+        if not os.path.exists(file_path):
+            return Response("File not found", status=status.HTTP_404_NOT_FOUND)
+
+        response = FileResponse(open(file_path, 'rb'))
+        response['Content-Disposition'] = f'attachment; filename="{DEMO_DATA_FILE_TYPE_ASSOCIATED_FILENAME[file]}"'
+
+        return response
+
+
+class OutputFileDownloadView(APIView):
+    def get(self, request):
+        UUID = request.query_params.get('uuid', '')
+        file = request.query_params.get('file', '')
+
+        get_object_or_404(Task, pk=UUID)
+
+        file_path = RESULT_HOME + separator + UUID + separator + RESULT_TYPE_ASSOCIATED_FILENAME[file]
+
+        if not os.path.exists(file_path):
+            return Response("File not found", status=status.HTTP_404_NOT_FOUND)
+
+        response = FileResponse(open(file_path, 'rb'))
+        response['Content-Disposition'] = f'attachment; filename="{RESULT_TYPE_ASSOCIATED_FILENAME[file]}"'
 
         return response
 
@@ -243,6 +283,73 @@ class NAPPITaskSubmissionView(APIView):
                 fs.save('data.csv', expression_matrix)
                 fs.save('group_info.csv', group_information)
                 fs.save('query_protein_list.csv', query_protein_list)
+            except Exception:
+                return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            if task.group_name and task.grp:
+                sbatch_NA_PPI(uuid=uuid, k=task.k, th=task.th, reward=task.reward, penalty=task.penalty,
+                              group_name=task.group_name, grp=task.grp)
+            elif not task.group_name and not task.grp:
+                sbatch_NA_PPI(uuid=uuid, k=task.k, th=task.th, reward=task.reward, penalty=task.penalty)
+            else:
+                return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            return Response({'uuid': uuid}, status=status.HTTP_200_OK)
+
+        return Response('Illegal Submission!', status=status.HTTP_400_BAD_REQUEST)
+
+
+class NADemoRunView(APIView):
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        serializer = NADemoSerializer(data=request.data)
+
+        if serializer.is_valid():
+            demo_type = request.data['demoType']
+            task_name = request.data['taskName']
+            task_type = request.data['taskType']
+            group_name = request.data.get('groupName', None)
+            grp = request.data.get('group', None)
+            k = request.data['k']
+            th = request.data['threshold']
+            reward = request.data['reward']
+            penalty = request.data['penalty']
+
+            task = Task.objects.create(
+                name=task_name,
+                type=task_type,
+                create_time=timezone.make_aware(datetime.now().replace(microsecond=0)),
+                group_name=group_name,
+                grp=grp,
+                k=k,
+                th=th,
+                reward=reward,
+                penalty=penalty,
+            )
+
+            uuid = str(task.uuid)
+
+            try:
+                os.mkdir(DATA_HOME + separator + uuid)
+                os.mkdir(RESULT_HOME + separator + uuid)
+            except Exception:
+                return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            try:
+                expression_matrix_origin_path = DEMO_DATA_HOME + separator + demo_type + separator + 'data.csv'
+                expression_matrix_target_path = DATA_HOME + separator + uuid + separator + 'data.csv'
+                shutil.copy2(expression_matrix_origin_path, expression_matrix_target_path)
+
+                group_information_origin_path = DEMO_DATA_HOME + separator + demo_type + separator + 'group_info.csv'
+                group_information_path = DATA_HOME + separator + uuid + separator + 'group_info.csv'
+                shutil.copy2(group_information_origin_path, group_information_path)
+
+                query_protein_list_origin_path = (DEMO_DATA_HOME + separator + demo_type + separator
+                                                  + 'query_protein_list.csv')
+                query_protein_list_target_path = (DATA_HOME + separator + uuid + separator
+                                                  + 'query_protein_list.csv')
+                shutil.copy2(query_protein_list_origin_path, query_protein_list_target_path)
             except Exception:
                 return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

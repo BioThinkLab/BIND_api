@@ -7,4 +7,7 @@ urlpatterns = [
     path('NAStatisticClassificationTaskSubmission', views.NAStatisticsClassificationTaskSubmissionView.as_view()),
     path('NAPPITaskSubmission', views.NAPPITaskSubmissionView.as_view()),
     path('queryTask', views.QueryTaskView.as_view()),
+    path('demoDataDownload', views.DemoDataDownloadView.as_view()),
+    path('outputFileDownload', views.OutputFileDownloadView.as_view()),
+    path('runDemo', views.NADemoRunView.as_view())
 ]
