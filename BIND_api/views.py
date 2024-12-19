@@ -13,6 +13,7 @@ import os
 from datetime import datetime
 import uuid
 import shutil
+import pandas as pd
 
 from .constant import RESULT_HOME, RESULT_TYPE_ASSOCIATED_FILENAME, DATA_HOME, DEMO_DATA_HOME, \
     DEMO_DATA_FILE_TYPE_ASSOCIATED_FILENAME
@@ -364,3 +365,50 @@ class NADemoRunView(APIView):
             return Response({'uuid': uuid}, status=status.HTTP_200_OK)
 
         return Response('Illegal Submission!', status=status.HTTP_400_BAD_REQUEST)
+
+
+class GroupMarkerInfoView(APIView):
+    def get(self, request):
+        UUID = request.query_params.get('uuid', '')
+
+        if UUID == '':
+            return Response('Illegal Request!', status=status.HTTP_400_BAD_REQUEST)
+
+        task = get_object_or_404(Task, pk=UUID)
+        grp = task.grp
+        group_name = task.group_name
+
+        try:
+            group_info = pd.read_csv(DATA_HOME + separator + str(task.uuid) + separator + 'group_info.csv', index_col=0)
+            target_grp_cell = list(group_info[group_info[group_name] == grp].index)
+
+            marker_info = pd.read_csv(RESULT_HOME + separator + str(task.uuid) + separator + 'aftercalssification_groupmarkers.csv', index_col=0)
+            marker_info = marker_info.columns.isin(target_grp_cell).astype(int)
+
+            return Response(marker_info, status=status.HTTP_200_OK)
+        except FileNotFoundError:
+            return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            return Response('Some Error Occur!', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class PicturePreviewView(APIView):
+    def get(self, request):
+        UUID = request.query_params.get('uuid', '')
+        image_type = request.query_params.get('type', '')
+
+        if UUID == '' or image_type not in ['NAClassificationHeatMap', 'NAHeatMap']:
+            return Response('Illegal Request!', status=status.HTTP_400_BAD_REQUEST)
+
+        task = get_object_or_404(Task, pk=UUID)
+
+        image_path = RESULT_HOME + separator + str(task.uuid) + separator + RESULT_TYPE_ASSOCIATED_FILENAME[image_type]
+        image_name = 'NAHeatMap.png' if image_type == 'NAHeatMap' else 'NAClassificationHeatMap.png'
+
+        if os.path.exists(image_path):
+            response = FileResponse(open(image_path, 'rb'), content_type='image/png')
+            response['Content-Disposition'] = f'attachment; filename="{image_name}"'
+
+            return response
+        else:
+            return Response('File Not Found!', status=status.HTTP_404_NOT_FOUND)

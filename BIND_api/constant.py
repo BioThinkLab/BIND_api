@@ -21,4 +21,6 @@ RESULT_TYPE_ASSOCIATED_FILENAME = {
     'PPIGroupDiff': 'BINDppi_groupdiff.csv',
     'PPIWithoutGroupFiltered': 'BINDppi_withoutgroup_filtered.csv',
     'PPIWithoutGroup': 'BINDppi_withoutgroup.csv',
+    'NAClassificationHeatMap': 'NA_classification_heatmap.png',
+    'NAHeatMap': 'NA_stat_heatmap.png'
 }

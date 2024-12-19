@@ -9,5 +9,7 @@ urlpatterns = [
     path('queryTask', views.QueryTaskView.as_view()),
     path('demoDataDownload', views.DemoDataDownloadView.as_view()),
     path('outputFileDownload', views.OutputFileDownloadView.as_view()),
-    path('runDemo', views.NADemoRunView.as_view())
+    path('runDemo', views.NADemoRunView.as_view()),
+    path('groupMarker', views.GroupMarkerInfoView.as_view()),
+    path('picturePreview', views.PicturePreviewView.as_view()),
 ]
