@@ -24,3 +24,7 @@ RESULT_TYPE_ASSOCIATED_FILENAME = {
     'NAClassificationHeatMap': 'NA_classification_heatmap.png',
     'NAHeatMap': 'NA_stat_heatmap.png'
 }
+
+ORIGIN_TYPE_ASSOCIATED_FILENAME = {
+    'data': 'data.csv',
+}

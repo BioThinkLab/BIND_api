@@ -12,4 +12,5 @@ urlpatterns = [
     path('runDemo', views.NADemoRunView.as_view()),
     path('groupMarker', views.GroupMarkerInfoView.as_view()),
     path('picturePreview', views.PicturePreviewView.as_view()),
+    path('commonDataCSV', views.CommonDataCSVFileView.as_view())
 ]

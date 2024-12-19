@@ -16,7 +16,7 @@ import shutil
 import pandas as pd
 
 from .constant import RESULT_HOME, RESULT_TYPE_ASSOCIATED_FILENAME, DATA_HOME, DEMO_DATA_HOME, \
-    DEMO_DATA_FILE_TYPE_ASSOCIATED_FILENAME
+    DEMO_DATA_FILE_TYPE_ASSOCIATED_FILENAME, ORIGIN_TYPE_ASSOCIATED_FILENAME
 from .serializers import NAStatisticsSerializer, NAStatisticClassificationSerializer, NAPPISerializer, TaskSerializer, \
     NADemoSerializer
 from .models import Task
@@ -31,17 +31,42 @@ class CommonOutputCSVFileView(APIView):
         result_id = request.query_params.get('resultId', '')
         result_type = request.query_params.get('type', '')
 
-        if result_id == '' and result_type == '':
+        if result_id == '' or result_type == '':
             return Response('Illegal Request!', status=status.HTTP_400_BAD_REQUEST)
 
         filename = RESULT_TYPE_ASSOCIATED_FILENAME[result_type]
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
 
-        overall_stat_path = RESULT_HOME + separator + result_id + separator + filename
+        file_path = RESULT_HOME + separator + result_id + separator + filename
         try:
-            with open(overall_stat_path, 'r', newline='') as overall_stat_file:
-                reader = csv.reader(overall_stat_file)
+            with open(file_path, 'r', newline='') as file:
+                reader = csv.reader(file)
+                writer = csv.writer(response)
+                for row in reader:
+                    writer.writerow(row)
+        except FileNotFoundError:
+            return Response('File not found!', status=status.HTTP_404_NOT_FOUND)
+
+        return response
+
+
+class CommonDataCSVFileView(APIView):
+    def get(self, request):
+        UUID = request.query_params.get('uuid', '')
+        data_type = request.query_params.get('dataType', '')
+
+        if UUID == '' or data_type == '':
+            return Response('Illegal Request!', status=status.HTTP_400_BAD_REQUEST)
+
+        filename = ORIGIN_TYPE_ASSOCIATED_FILENAME[data_type]
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+        file_path = DATA_HOME + separator + UUID + separator + filename
+        try:
+            with open(file_path, 'r', newline='') as file:
+                reader = csv.reader(file)
                 writer = csv.writer(response)
                 for row in reader:
                     writer.writerow(row)
